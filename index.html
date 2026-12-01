@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Editor Poster Kolase Kegiatan</title>
+<link rel="icon" href="icon.png" type="image/x-icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+:root{
+  --ink:#f6f1e7; --muted:rgba(240,232,214,.6);
+  --glass:rgba(255,255,255,.07); --glass-strong:rgba(255,255,255,.12);
+  --line:rgba(255,255,255,.16);
+  --accent:#facc15; --accent-2:#ef4444; --radius:18px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--ink);
+  min-height:100vh;padding:24px;
+  background:
+    radial-gradient(800px 500px at 6% 0%,rgba(250,204,21,.14),transparent 60%),
+    radial-gradient(800px 600px at 100% 100%,rgba(220,38,38,.24),transparent 55%),
+    #050505;
+  background-attachment:fixed;
+}
+.app{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:400px 1fr;gap:28px;align-items:start}
+
+/* ===== Panel kaca ===== */
+.panel{
+  position:sticky;top:24px;max-height:calc(100vh - 48px);overflow-y:auto;
+  background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:26px;padding:22px;
+  backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);
+  box-shadow:0 24px 60px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.18);
+  scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent;
+}
+.panel h1{font-family:'Instrument Serif',serif;font-weight:400;font-size:30px;line-height:1;margin:0 0 6px}
+.desc{font-size:12.5px;color:var(--muted);line-height:1.55;margin:0 0 6px}
+.group{margin-top:18px;padding:16px;border-radius:var(--radius);background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09)}
+.group h2{font-size:13px;font-weight:700;margin:0 0 12px;color:var(--accent);letter-spacing:.01em}
+.field{margin-bottom:12px;position:relative}
+.field:last-child{margin-bottom:0}
+.field label{display:block;font-size:11.5px;font-weight:500;color:var(--muted);margin:0 0 6px 4px}
+.field input[type=text],.field input[type=url],.field textarea{
+  width:100%;font:inherit;font-size:13px;color:var(--ink);
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:14px;
+  padding:11px 14px;transition:.2s;
+}
+.field input::placeholder,.field textarea::placeholder{color:rgba(240,232,214,.35)}
+.field input:hover,.field textarea:hover{background:rgba(255,255,255,.1)}
+.field input:focus,.field textarea:focus{
+  outline:none;background:rgba(255,255,255,.12);border-color:var(--accent);
+  box-shadow:0 0 0 4px rgba(250,204,21,.2);
+}
+.field textarea{resize:vertical;min-height:72px;line-height:1.5}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* ===== Slot foto ===== */
+.slot{display:flex;gap:12px;align-items:center;padding:10px;margin-bottom:10px;border-radius:16px;
+  background:rgba(255,255,255,.05);border:1px dashed rgba(255,255,255,.2);transition:.2s}
+.slot:hover{background:rgba(255,255,255,.09);border-color:var(--accent)}
+.slot:last-child{margin-bottom:0}
+.thumb{width:58px;height:58px;border-radius:12px;object-fit:cover;flex:none;background:#222;border:1px solid var(--line)}
+.slot-body{flex:1;min-width:0}
+.slot-name{font-size:12.5px;font-weight:600;margin-bottom:2px}
+.slot-file{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:7px}
+.slot-actions{display:flex;gap:6px}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;cursor:pointer;font:inherit;font-size:11.5px;font-weight:600;
+  color:var(--ink);padding:6px 12px;border-radius:999px;border:1px solid var(--line);
+  background:var(--glass-strong);transition:.2s;
+}
+.chip:hover{background:rgba(250,204,21,.22);border-color:var(--accent)}
+.chip svg{width:13px;height:13px}
+.chip.ghost{background:transparent;color:var(--muted)}
+.slot input[type=file]{display:none}
+.slot .url{display:none;margin-top:8px}
+.slot.show-url .url{display:block}
+.url input{width:100%;font:inherit;font-size:12px;color:var(--ink);background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:8px 12px}
+.url input:focus{outline:none;border-color:var(--accent)}
+
+/* ===== Tombol ===== */
+.actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.btn{flex:1 1 auto;font:inherit;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink);
+  padding:12px 16px;border-radius:14px;border:1px solid var(--line);background:var(--glass-strong);transition:.2s}
+.btn:hover:not(:disabled){background:rgba(255,255,255,.2);transform:translateY(-1px)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn.primary{width:100%;border:none;color:#1a1200;
+  background:linear-gradient(135deg,#facc15,#ef4444);box-shadow:0 10px 26px rgba(239,68,68,.3)}
+.btn.primary:hover:not(:disabled){filter:brightness(1.06)}
+.status{font-size:12px;color:var(--muted);margin-top:12px;min-height:18px;text-align:center}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ===== Pratinjau ===== */
+.stage{display:flex;flex-direction:column;align-items:center;gap:12px}
+.stage-label{font-size:12px;color:var(--muted);padding:6px 14px;border-radius:999px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px)}
+.poster-wrap{width:405px;height:720px;transform-origin:top center}
+.poster{
+  width:405px;height:720px;position:relative;overflow:hidden;background:#fff;color:#0f172a;
+  display:flex;flex-direction:column;border-radius:22px;box-shadow:0 30px 70px rgba(0,0,0,.55);
+}
+.hero{position:relative;flex:0 0 35%;overflow:hidden}
+.hero img{width:100%;height:100%;object-fit:cover;display:block;filter:brightness(.78)}
+.hero-ov{position:absolute;inset:0;padding:28px 24px;display:flex;flex-direction:column;
+  background:linear-gradient(to bottom,rgba(6,24,70,.4),rgba(0,0,0,0) 70%,rgba(255,255,255,.97))}
+.poster-title{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:54px;line-height:.95;color:#fff;margin:0;text-shadow:0 3px 14px rgba(0,0,0,.35)}
+.date-bar{margin-top:12px;display:flex;align-items:center;gap:10px;color:#fff;font-size:12px;font-weight:500;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+.date-line{width:54px;height:1.5px;background:#ffffff}
+.mid{background:#fff;flex:0 0 26%;display:grid;grid-template-columns:1.05fr .95fr;gap:14px;padding:6px 20px 10px;align-items:center}
+.mid img{width:100%;height:100%;max-height:178px;object-fit:cover;border-radius:16px;box-shadow:0 8px 20px rgba(0,0,0,.14);display:block}
+.story h2{font-size:18px;line-height:1.15;margin:0 0 8px;color:#1d4ed8}
+.story p{font-size:11.5px;line-height:1.5;margin:0;color:#475569;overflow:hidden}
+.bottom{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:12px 20px 16px;min-height:0;
+  background:linear-gradient(to bottom,#ffffff 0%,#eff6ff 55%,#dbeafe 100%)}
+.banner{font-size:11.5px;line-height:1.45;font-weight:500;color:#fff;background:#627abb;border-left:5px solid #22c55e;
+  backdrop-filter:blur(4px);padding:10px 14px;border-radius:12px;margin-bottom:12px;overflow:hidden}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid3 img{width:100%;aspect-ratio:1/1;height:auto;object-fit:cover;border-radius:14px;box-shadow:0 6px 14px rgba(0,0,0,.16);display:block}
+.meta{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:10.5px;font-weight:500}
+.meta-i{display:flex;align-items:center;gap:6px}
+.credit{text-align:center;font-size:9.5px;color:#64748b;margin-top:8px}
+
+@media(max-width:960px){
+  .app{grid-template-columns:1fr}
+  .panel{position:static;max-height:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="panel">
+    <h1>Editor Poster Kegiatan</h1>
+    <p class="desc">Ubah teks atau foto, hasil di sebelah akan langsung menyesuaikan. Ukuran poster tetap 9:16.</p>
+
+    <div class="group">
+      <h2>Judul dan tanggal</h2>
+      <div class="field">
+        <label for="inputTitle">Judul besar (Enter untuk baris baru)</label>
+        <textarea id="inputTitle" rows="2">Today's
+Activity</textarea>
+      </div>
+      <div class="row">
+        <div class="field"><label for="inputDay">Hari</label><input type="text" id="inputDay"></div>
+        <div class="field"><label for="inputDate">Tanggal</label><input type="text" id="inputDate"></div>
+      </div>
+    </div>
+
+    <div class="group">
+      <h2>Cerita dan keterangan</h2>
+      <div class="field"><label for="inputHeading">Subjudul cerita</label><input type="text" id="inputHeading"></div>
+      <div class="field"><label for="inputStory">Isi paragraf cerita</label><textarea id="inputStory" placeholder="Lorem ipsum dolor sit amet..."></textarea></div>
+      <div class="field"><label for="inputBanner">Teks tengah</label><textarea id="inputBanner" placeholder="Lorem ipsum dolor sit amet..."></textarea></div>
+      <div class="row">
+        <div class="field"><label for="inputLocation">Lokasi</label><input type="text" id="inputLocation"></div>
+        <div class="field"><label for="inputDevice">Keterangan</label><input type="text" id="inputDevice"></div>
+      </div>
+      <div class="field"><label for="inputFooter">Footer / kredit</label><input type="text" id="inputFooter"></div>
+    </div>
+
+    <div class="group">
+      <h2>Foto</h2>
+      <div id="slots"></div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn primary" id="btnDownloadPng">Unduh PNG (1080 × 1920)</button>
+      <button type="button" class="btn" id="btnReset">Reset</button>
+    </div>
+    <div class="status" id="statusText" role="status"></div>
+  </aside>
+
+  <main class="stage">
+    <span class="stage-label">Pratinjau 9:16</span>
+    <div class="poster-wrap" id="posterWrap">
+      <article class="poster" id="posterCanvas">
+        <section class="hero">
+          <img id="imgHero" crossorigin="anonymous" alt="Foto utama">
+          <div class="hero-ov">
+            <h1 class="poster-title" id="outTitle"></h1>
+            <div class="date-bar"><span id="outDay"></span><span class="date-line"></span><span id="outDate"></span></div>
+          </div>
+        </section>
+        <section class="mid">
+          <img id="imgMid" crossorigin="anonymous" alt="Foto tengah">
+          <div class="story"><h2 id="outHeading"></h2><p id="outStory"></p></div>
+        </section>
+        <section class="bottom">
+          <div class="banner" id="outBanner"></div>
+          <div class="grid3">
+            <img id="imgBot1" crossorigin="anonymous" alt="Foto bawah 1">
+            <img id="imgBot2" crossorigin="anonymous" alt="Foto bawah 2">
+            <img id="imgBot3" crossorigin="anonymous" alt="Foto bawah 3">
+          </div>
+          <div class="meta">
+            <div class="meta-i"><img src="location.png" alt="" width="18" height="18"><span id="outLocation"></span></div>
+            <div class="meta-i"><span id="outDevice"></span><img src="camera.png" alt="" width="18" height="18"></div>
+          </div>
+          <div class="credit" id="outFooter"></div>
+        </section>
+      </article>
+    </div>
+  </main>
+</div>
+
+<script>
+const defaults = {
+  title:"Today's\nActivity", day:"saturday", date:"10 February 2024", heading:"Lorem ipsum dolor",
+  story:'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation.',
+  banner:"Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+  location:"Lorem ipsum dolor sit", device:"Lorem ipsum", footer:"Lorem ipsum dolor sit amet",
+  hero:"https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=900&q=80",
+  mid:"https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=700&q=80",
+  bot1:"https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=500&q=80",
+  bot2:"https://images.unsplash.com/photo-1511632765486-a01980e01a18?auto=format&fit=crop&w=500&q=80",
+  bot3:"https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=500&q=80"
+};
+const $ = id => document.getElementById(id);
+const statusText = $('statusText');
+
+/* Teks */
+const texts = [['inputTitle','outTitle','title',true],['inputDay','outDay','day'],['inputDate','outDate','date'],
+  ['inputHeading','outHeading','heading'],['inputStory','outStory','story'],['inputBanner','outBanner','banner'],
+  ['inputLocation','outLocation','location'],['inputDevice','outDevice','device'],['inputFooter','outFooter','footer']];
+const render = (i,o,v,nl) => { nl ? $(o).innerHTML = v.split('\n').map(s=>s.replace(/</g,'&lt;')).join('<br>') : $(o).textContent = v; };
+texts.forEach(([i,o,k,nl]) => {
+  $(i).value = defaults[k]; render(i,o,defaults[k],nl);
+  $(i).addEventListener('input', () => render(i,o,$(i).value,nl));
+});
+
+/* Foto */
+const slotsCfg = [['Hero','Foto utama (atas)','hero'],['Mid','Foto tengah','mid'],
+  ['Bot1','Foto bawah 1','bot1'],['Bot2','Foto bawah 2','bot2'],['Bot3','Foto bawah 3','bot3']];
+const icoUp = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>';
+const icoLink = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>';
+slotsCfg.forEach(([id,label,key]) => {
+  const el = document.createElement('div');
+  el.className = 'slot';
+  el.innerHTML = `
+    <img class="thumb" id="th${id}" alt="">
+    <div class="slot-body">
+      <div class="slot-name">${label}</div>
+      <div class="slot-file" id="fn${id}">Foto bawaan</div>
+      <div class="slot-actions">
+        <label class="chip" for="file${id}">${icoUp}Pilih foto</label>
+        <button type="button" class="chip ghost" data-url="${id}">${icoLink}URL</button>
+      </div>
+      <div class="url"><input type="url" id="url${id}" placeholder="Lorem ipsum dolor sit amet..."></div>
+    </div>
+    <input type="file" id="file${id}" accept="image/*">`;
+  $('slots').appendChild(el);
+
+  const img = $('img'+id), th = $('th'+id), fn = $('fn'+id);
+  const setSrc = (src, name, cors) => {
+    cors ? img.crossOrigin='anonymous' : img.removeAttribute('crossorigin');
+    img.src = src; th.src = src; fn.textContent = name;
+  };
+  setSrc(defaults[key], 'Bawaan', true);
+  el.querySelector('[data-url]').addEventListener('click', () => el.classList.toggle('show-url'));
+  $('url'+id).addEventListener('input', e => { const v = e.target.value.trim(); if (v) setSrc(v, 'Dari URL', true); });
+  $('file'+id).addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = ev => { setSrc(ev.target.result, f.name, false); $('url'+id).value = ''; };
+    r.readAsDataURL(f);
+  });
+});
+
+/* Skala pratinjau agar muat di layar kecil */
+const wrap = $('posterWrap');
+function fit(){
+  const avail = Math.min(405, window.innerWidth - 48);
+  const s = avail / 405;
+  wrap.style.transform = `scale(${s})`;
+  wrap.style.marginBottom = `${720*(s-1)}px`;
+  wrap.style.marginRight = `${405*(s-1)}px`;
+}
+fit(); window.addEventListener('resize', fit);
+
+/* Unduh PNG 1080x1920 */
+const btn = $('btnDownloadPng');
+btn.addEventListener('click', async () => {
+  btn.disabled = true; statusText.textContent = 'Menyiapkan gambar PNG...';
+  const prev = wrap.style.transform; wrap.style.transform = 'none';
+  try {
+    const canvas = await html2canvas($('posterCanvas'), {
+      scale: 1080/405, useCORS:true, allowTaint:false, backgroundColor:'#ffffff'
+    });
+    const link = document.createElement('a');
+    const name = ($('inputTitle').value || 'poster-kegiatan').trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+    link.download = (name || 'poster-kegiatan') + '.png';
+    link.href = canvas.toDataURL('image/png');
+    document.body.appendChild(link); link.click(); link.remove();
+    statusText.textContent = 'Berhasil diunduh sebagai PNG.';
+  } catch (err) {
+    console.error(err);
+    statusText.textContent = 'Gagal mengekspor. Unggah foto langsung dari perangkat atau cek CORS pada URL foto.';
+  } finally {
+    wrap.style.transform = prev; btn.disabled = false;
+  }
+});
+
+$('btnReset').addEventListener('click', () => {
+  texts.forEach(([i,o,k,nl]) => { $(i).value = defaults[k]; render(i,o,defaults[k],nl); });
+  slotsCfg.forEach(([id,,key]) => {
+    const img = $('img'+id); img.crossOrigin='anonymous'; img.src = defaults[key];
+    $('th'+id).src = defaults[key]; $('fn'+id).textContent = 'Bawaan';
+    $('url'+id).value = ''; $('file'+id).value = '';
+  });
+  statusText.textContent = '';
+});
+</script>
+</body>
+</html>
